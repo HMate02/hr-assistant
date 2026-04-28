@@ -43,10 +43,9 @@ def calculate_ai_match_score(resume_text: str, job_text: str) -> float:
 
 def analyse_data(resume_text: str, job_text: str) -> dict:
     if not resume_text.strip() or not job_text.strip():
-        raise ValueError("Resume and Job description cannot be empty.")
+        raise ValueError("Resume and job description cannot be empty.")
 
-    match_score =  calculate_ai_match_score(resume_text, job_text)
-    
+    text_similarity =  calculate_ai_match_score(resume_text, job_text)
     resume_entities = extract_entities(resume_text)
     job_entities = extract_entities(job_text)
 
@@ -55,9 +54,23 @@ def analyse_data(resume_text: str, job_text: str) -> dict:
 
     all_found_skills = relevant_tech + relevant_soft
 
-    if job_entities["tech"]:
-        skill_match_ratio = len(relevant_tech) / len(job_entities["tech"])
-        match_score = (match_score * 0.5) + (skill_match_ratio * 0.5)
+    total_job_skills = len(job_entities["tech"]) + len(job_entities["soft"])
+
+    if total_job_skills > 0:
+        skill_match_ratio = len(all_found_skills) / total_job_skills
+        final_match_score = (skill_match_ratio * 0.8) + (text_similarity * 0.2)
+    else:
+        final_match_score = text_similarity
+
+    years_exp = 0
+    if resume_entities["years"]:
+        years_exp = int(max(resume_entities["years"])) - int(min(resume_entities["years"]))
+
+    is_exaggerating = False
+    
+    if len(resume_entities["tech"]) > 6 and years_exp <= 1:
+        is_exaggerating = True
+        final_match_score = final_match_score * 0.65
 
     questions = []
 
@@ -83,21 +96,28 @@ def analyse_data(resume_text: str, job_text: str) -> dict:
         template = random.choice(soft_templates)
         questions.append(template.format(soft))
 
-    if resume_entities["years"]:
+    if is_exaggerating:
+        questions.append(f"You listed {len(resume_entities['tech'])} different technologies, but your resume only shows {years_exp} year(s) of experience. Can you explain your depth of knowledge in these tools versus surface-level familiarity?")
+    elif resume_entities["years"]:
         oldest = min(resume_entities["years"])
         newest = max(resume_entities["years"])
 
         if oldest != newest:
-            questions.append(f"I see your listed experience spans from {oldest} to {newest}. How has your approach to software development evolved over this timeframe?")
+            questions.append(f"Your listed experience spans from {oldest} to {newest}. How has your approach to development evolved over these {years_exp} years?")
 
     if not questions:
         questions.append("Could you explain how your past experience aligns with the specific requirements of this role?")
 
     random.shuffle(questions)
-    final_questions = questions[:4]
+    final_questions = sorted(questions[:4], key=lambda q: "!!!" not in q)
+
+    if final_match_score < 0.20:
+        final_questions = [
+            "Based on your resume, your professional background seems quite different from the core technical requirements of this position. Could you elaborate on why you are interested in this specific role and how your past experience might transfer?"
+        ]
 
     return {
-        "match_score": round(min(match_score, 1.0), 2),
+        "match_score": round(min(final_match_score, 1.0), 2),
         "skills_found": all_found_skills,
         "questions": final_questions
     }
