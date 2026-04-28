@@ -1,0 +1,70 @@
+<div class="navbar">
+  <div class="navbar-brand">HR Assistant</div>
+</div>
+
+<div class="page-container">
+  <div class="panel input-panel">
+    <h2>Analysis setup</h2>
+    <p class="subtitle">Upload a resume and define the job to start.</p>
+
+    <div class="form-group">
+      <label for="resumeInput">Candidate resume (PDF or text)</label>
+      <div class="file-upload-wrapper">
+        <input type="file" id="pdfUpload" accept=".pdf" (change)="onFileSelected($event)" [disabled]="isUploadingPdf">
+        <span *ngIf="isUploadingPdf" class="loading-text">Extracting text...</span>
+      </div>
+      <textarea id="resumeInput" name="resume" [(ngModel)]="resume" placeholder="Paste candidate resume here..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="jobInput">Job description</label>
+      <textarea id="jobInput" name="job" [(ngModel)]="job" placeholder="Paste job description here..."></textarea>
+    </div>
+
+    <div *ngIf="errorMessage" class="error-banner">
+      {{ errorMessage }}
+    </div>
+
+    <button type="button" class="primary-btn" [disabled]="loading" (click)="analyse()">
+      <span *ngIf="!loading">Analyse candidate</span>
+      <span *ngIf="loading">Analysing...</span>
+    </button>
+  </div>
+
+  <div class="panel result-panel" *ngIf="result">
+    <h2>Results analysis</h2>
+    
+    <div class="score-card">
+      <div class="score-circle" [ngClass]="{'high-score': result.match_score >= 0.7, 'mid-score': result.match_score >= 0.4 && result.match_score < 0.7, 'low-score': result.match_score < 0.4}">
+        {{ result.match_score * 100 | number:'1.0-0' }}%
+      </div>
+      <div class="score-text">Overall match</div>
+    </div>
+
+    <div class="result-section">
+      <h3>✓ Matched Skills</h3>
+      <div class="tags-container">
+        <span class="skill-tag" *ngFor="let s of result.skills_found">{{ s }}</span>
+      </div>
+      <p *ngIf="result.skills_found.length === 0" class="no-data">No exact skill matches found.</p>
+    </div>
+
+    <div class="result-section">
+      <h3>💬 Suggested Interview Questions</h3>
+      <ul class="question-list">
+        <li *ngFor="let q of result.questions">
+          <span class="q-icon" *ngIf="q.includes('⚠️')">🚨</span>
+          <span class="q-icon" *ngIf="!q.includes('⚠️')">💡</span>
+          {{ q.replace('⚠️', '').trim() }}
+        </li>
+      </ul>
+    </div>
+  </div>
+  
+  <div class="panel empty-panel" *ngIf="!result && !loading">
+    <div class="empty-state">
+      <h3>Waiting for data</h3>
+      <p>Fill in the details on the left and click analyse to see the AI evaluation.</p>
+    </div>
+  </div>
+</div>
