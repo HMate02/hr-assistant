@@ -1,4 +1,5 @@
 import re
+import random
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -60,11 +61,27 @@ def analyse_data(resume_text: str, job_text: str) -> dict:
 
     questions = []
 
+    tech_templates = [
+        "In your CV, you mentioned experience with {}. Can you explain the architecture of a system where you implemented it?",
+        "What was the most complex bug or problem you solved using {}?",
+        "How do you ensure code quality and best practices when working with {}?",
+        "You listed {} on your resume. Walk me through a specific module you built from scratch using this technology."
+    ]
+
+    soft_templates = [
+        "You claim to have strong {} skills. Could you share a specific scenario where this was critical to a project's success?",
+        "Can you give an example of a time your {} abilities helped resolve a team conflict?",
+        "How do you measure your effectiveness in {} within a fast-paced environment?",
+        "Describe a situation where your {} was tested. How did you handle it?"
+    ]
+
     for tech in relevant_tech:
-        questions.append(f"In your CV, you mentioned experience with {tech.capitalize()}. Can you explain the architecture of a pipeline/system where you implemented it, and what challenges you faced?")
+        template = random.choice(tech_templates)
+        questions.append(template.format(tech.capitalize()))
 
     for soft in relevant_soft:
-        questions.append(f"You claim to have strong {soft} skills. Could you share a specific scenario from your past where this skill was critical to a project's success?")
+        template = random.choice(soft_templates)
+        questions.append(template.format(soft))
 
     if resume_entities["years"]:
         oldest = min(resume_entities["years"])
@@ -76,6 +93,7 @@ def analyse_data(resume_text: str, job_text: str) -> dict:
     if not questions:
         questions.append("Could you explain how your past experience aligns with the specific requirements of this role?")
 
+    random.shuffle(questions)
     final_questions = questions[:4]
 
     return {
